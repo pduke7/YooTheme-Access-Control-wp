@@ -3,10 +3,14 @@
  * Plugin Name: YooTheme Access Control
  * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-
  * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: {uv}-ultravintage
  * License: GPL v2 or later
  * Text Domain: yootheme-access-control
+ * Domain Path: /languages
+ * Requires at least: 5.0
+ * Requires PHP: 7.4
+ * Tested up to: 6.9
  */
 
 // Prevent direct access
@@ -15,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.0');
+define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.1');
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -27,16 +31,26 @@ use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
  * Main plugin class
  */
 class YooThemeAccessControl {
-    
+
     public function __construct() {
+        // Load text domain for translations
+        add_action('plugins_loaded', array($this, 'load_textdomain'));
+
         // Hide YooTheme Builder for non-admin roles - load early to prevent flash
         add_action('admin_enqueue_scripts', array($this, 'hide_yootheme_builder_for_non_admins'), 1);
-        
+
         // Block YooTheme Builder access for non-admin roles
         add_action('init', array($this, 'block_yootheme_builder_access'));
-        
+
         // Show admin notice when access is blocked
         add_action('admin_notices', array($this, 'show_blocked_notice'));
+    }
+
+    /**
+     * Load plugin text domain for translations
+     */
+    public function load_textdomain() {
+        load_plugin_textdomain('yootheme-access-control', false, dirname(plugin_basename(__FILE__)) . '/languages');
     }
     
     /**
@@ -52,11 +66,6 @@ class YooThemeAccessControl {
                 .wp-media-buttons a[href*="action=kernel"][href*="section=builder"] {
                     display: none !important;
                 }
-                
-                /* Also hide by text content using attribute selector */
-                .wp-media-buttons a[href*="customizer"]:has-text("YOOtheme Builder") {
-                    display: none !important;
-                }
             ');
             
             // Add JavaScript as backup (but CSS should handle it)
@@ -64,8 +73,10 @@ class YooThemeAccessControl {
                 jQuery(document).ready(function($) {
                     // Hide YooTheme Builder button as backup
                     $(".wp-media-buttons a").each(function() {
-                        if ($(this).text().includes("YOOtheme Builder") || 
-                            ($(this).attr("href") && $(this).attr("href").includes("customizer") && $(this).attr("href").includes("builder"))) {
+                        var text = $(this).text();
+                        var href = $(this).attr("href");
+                        if (text.indexOf("YOOtheme Builder") !== -1 ||
+                            (href && href.indexOf("customizer") !== -1 && href.indexOf("builder") !== -1)) {
                             $(this).hide();
                         }
                     });
@@ -80,8 +91,8 @@ class YooThemeAccessControl {
     public function block_yootheme_builder_access() {
         // Check if current user is NOT an administrator
         if (!current_user_can('administrator')) {
-            // Get current URL
-            $current_url = $_SERVER['REQUEST_URI'] ?? '';
+            // Get current URL and sanitize it
+            $current_url = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
             $current_url_lower = strtolower($current_url);
             
             // Don't block our own redirect destination page
@@ -126,8 +137,10 @@ class YooThemeAccessControl {
             
             // Only redirect if this is actually a YooTheme URL
             if ($is_yootheme_url) {
+                // Create a nonce for the blocked message
+                $nonce = wp_create_nonce('yootheme_blocked_notice');
                 // Block access and redirect to admin with error message
-                wp_redirect(admin_url('edit.php?post_type=post&yootheme_blocked=1'));
+                wp_redirect(admin_url('edit.php?post_type=post&yootheme_blocked=1&_wpnonce=' . $nonce));
                 exit;
             }
         }
@@ -140,8 +153,11 @@ class YooThemeAccessControl {
         // Check if current user is NOT an administrator
         if (!current_user_can('administrator')) {
             // Check if we're on the blocked page
-            if (isset($_GET['yootheme_blocked']) && $_GET['yootheme_blocked'] == '1') {
-                echo '<div class="notice notice-error"><p><strong>Access Denied:</strong> YooTheme Builder access is restricted to administrators only.</p></div>';
+            if (isset($_GET['yootheme_blocked']) && $_GET['yootheme_blocked'] === '1') {
+                // Verify nonce for security
+                if (isset($_GET['_wpnonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'yootheme_blocked_notice')) {
+                    echo '<div class="notice notice-error"><p><strong>' . esc_html__('Access Denied:', 'yootheme-access-control') . '</strong> ' . esc_html__('YooTheme Builder access is restricted to administrators only.', 'yootheme-access-control') . '</p></div>';
+                }
             }
         }
     }
