@@ -91,7 +91,7 @@ To release a new version:
 2. Update `YOOTHEME_ACCESS_CONTROL_VERSION` constant (line 18)
 3. Commit and push changes to the main branch
 4. Create a new release on GitHub:
-   - Go to: https://github.com/pduke7/YooTheme-Access-Control-/releases/new
+   - Go to: https://github.com/pduke7/YooTheme-Access-Control-WP/releases/new
    - Tag version: Use semantic versioning (e.g., `v1.0.1`, `v1.1.0`, `v2.0.0`)
    - Release title: Same as tag (e.g., `v1.0.1`)
    - Description: List changes in the release

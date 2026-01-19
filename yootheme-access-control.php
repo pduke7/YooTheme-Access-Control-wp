@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: YooTheme Access Control
- * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-
+ * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-WP
  * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality.
  * Version: 1.0.2
  * Author: {uv}-ultravintage
@@ -168,7 +168,7 @@ new YooThemeAccessControl();
 
 // Initialize update checker
 $updateChecker = PucFactory::buildUpdateChecker(
-    'https://github.com/pduke7/YooTheme-Access-Control-',
+    'https://github.com/pduke7/YooTheme-Access-Control-WP',
     __FILE__,
     'yootheme-access-control'
 );
