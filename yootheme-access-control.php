@@ -3,7 +3,7 @@
  * Plugin Name: YooTheme Access Control
  * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-
  * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: {uv}-ultravintage
  * License: GPL v2 or later
  * Text Domain: yootheme-access-control
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.1');
+define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.2');
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_URL', plugin_dir_url(__FILE__));
 

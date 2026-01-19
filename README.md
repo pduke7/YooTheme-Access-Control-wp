@@ -46,9 +46,31 @@ This plugin restricts YooTheme Builder access to administrators only, blocking a
 
 ## Requirements
 
-- WordPress 5.0+
-- YooTheme Pro
+- WordPress 5.0+ (tested up to 6.9)
+- YooTheme Pro 4.x or 5.x
 - PHP 7.4+
+
+## Changelog
+
+### 1.0.2
+- Tested compatibility with WordPress 6.9
+- Tested compatibility with YooTheme Pro v5.x
+
+### 1.0.1
+- Security hardening: input sanitization for $_SERVER variables
+- Added nonce verification for URL parameters
+- Added proper output escaping with internationalization
+- Fixed JavaScript compatibility (indexOf instead of includes)
+- Removed invalid CSS :has-text() selector
+- Added strict comparisons throughout
+- Added WordPress plugin headers (Requires at least, Requires PHP, Tested up to)
+
+### 1.0.0
+- Initial release
+- Role-based access control for YooTheme Builder
+- CSS and JavaScript UI hiding
+- Server-side URL blocking
+- GitHub-based automatic updates
 
 ## Automatic Updates
 
