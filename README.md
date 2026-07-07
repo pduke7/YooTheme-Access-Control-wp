@@ -46,11 +46,16 @@ This plugin restricts YooTheme Builder access to administrators only, blocking a
 
 ## Requirements
 
-- WordPress 5.0+ (tested up to 6.9)
+- WordPress 5.0+ (tested up to 7.0)
 - YooTheme Pro 4.x or 5.x
 - PHP 7.4+
 
 ## Changelog
+
+### 1.0.3
+- Tested compatibility with WordPress 7.0 and YooTheme Pro v5.0.35
+- Verified server-side blocking against YooTheme Pro 5.x URL scheme (`action=yootheme&yootheme=customizer`)
+- Added block-editor button hiding (YooTheme Pro 5.x `.tm-editor` / `.tm-button`) — the classic-editor-only CSS did not cover the block editor, which is the WordPress default
 
 ### 1.0.2
 - Tested compatibility with WordPress 6.9

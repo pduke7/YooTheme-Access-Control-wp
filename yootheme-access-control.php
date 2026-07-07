@@ -3,14 +3,14 @@
  * Plugin Name: YooTheme Access Control
  * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-WP
  * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: {uv}-ultravintage
  * License: GPL v2 or later
  * Text Domain: yootheme-access-control
  * Domain Path: /languages
  * Requires at least: 5.0
  * Requires PHP: 7.4
- * Tested up to: 6.9
+ * Tested up to: 7.0
  */
 
 // Prevent direct access
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.2');
+define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.3');
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -62,8 +62,13 @@ class YooThemeAccessControl {
             // Add CSS inline to load immediately
             wp_add_inline_style('wp-admin', '
                 /* Hide YooTheme Builder button for non-admins - load immediately */
+                /* Classic editor media button (YooTheme Pro 4.x and 5.x) */
                 .wp-media-buttons a[href*="customizer"][href*="builder"],
-                .wp-media-buttons a[href*="action=kernel"][href*="section=builder"] {
+                .wp-media-buttons a[href*="action=kernel"][href*="section=builder"],
+                /* Block editor button (YooTheme Pro 5.x injects .tm-editor/.tm-button) */
+                .tm-editor,
+                a.tm-button[href*="yootheme=customizer"],
+                a.tm-button[href*="action=kernel"] {
                     display: none !important;
                 }
             ');
