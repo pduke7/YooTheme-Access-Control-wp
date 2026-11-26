@@ -1,6 +1,6 @@
 # YooTheme Access Control Plugin
 
-This plugin restricts YooTheme Builder access to administrators only, blocking all other user roles from accessing YooTheme functionality.
+This plugin restricts YooTheme Builder access to administrators only, blocking all other user roles from accessing YooTheme functionality. Since 1.1.0 it also hides and locks the pages that only administrators should touch (Builder pages and the core shop pages).
 
 ## Features
 
@@ -9,6 +9,8 @@ This plugin restricts YooTheme Builder access to administrators only, blocking a
 - **Server-side security** - Direct URL access is blocked at the server level
 - **Clean error messages** - Users see clear messages when access is denied
 - **No redirect loops** - Properly handles redirects to prevent browser errors
+- **Protected pages** (1.1.0) - Builder pages and core shop pages are hidden from non-admins and cannot be edited, deleted or published by them
+- **Layout-safe saves** (1.1.0) - a non-admin save can never overwrite a stored Builder layout
 
 ## What it blocks
 
@@ -17,6 +19,25 @@ This plugin restricts YooTheme Builder access to administrators only, blocking a
 - YooTheme menu in left admin sidebar
 - Any YooTheme admin pages
 - All YooTheme-related functionality
+
+## Protected pages (1.1.0)
+
+For every role except Administrator:
+
+- **Which pages:** every page/post whose content holds a YooTheme Builder layout, the front page, the posts page, and the WooCommerce Shop, Cart, Checkout and My Account pages.
+- **Locked:** no edit, delete or publish — on the edit screen, quick edit, bulk actions, REST API and the admin-bar "Edit page" link (WordPress capability check, so it holds everywhere).
+- **Hidden:** removed from the Pages/Posts lists; the status counts (All / Published / Drafts) match what the user sees.
+- **Why the save guard:** users without `unfiltered_html` (e.g. Shop Managers, Editors on multisite) save through WordPress' HTML filter, which unescapes the quotes inside the Builder JSON stored in `post_content` and breaks the layout. Stored layouts are now always kept.
+- **Text pages stay editable** (terms, shipping & returns, privacy…), so clients keep managing their own content.
+
+Add more pages per site:
+
+```php
+add_filter('yootheme_access_control_protected_ids', function ($ids) {
+    $ids[] = 123; // page ID
+    return $ids;
+});
+```
 
 ## User Roles Affected
 
@@ -46,11 +67,17 @@ This plugin restricts YooTheme Builder access to administrators only, blocking a
 
 ## Requirements
 
-- WordPress 5.0+ (tested up to 7.0)
+- WordPress 5.0+ (tested up to 7.1)
 - YooTheme Pro 4.x or 5.x
 - PHP 7.4+
 
 ## Changelog
+
+### 1.1.0 (2026-11-26)
+- **Protected pages:** Builder pages (any page/post with a YooTheme layout) + front page, posts page and WooCommerce shop / cart / checkout / account pages are **locked** for non-admins (no edit, delete, publish — screens, quick edit, REST, admin bar) and **hidden** from their Pages/Posts lists (status counts adjusted).
+- New filter `yootheme_access_control_protected_ids` for extra pages per site.
+- **Fix:** a non-admin save could break a Builder layout (no `unfiltered_html` → WordPress unescapes the quotes in the layout JSON). Stored layouts are now kept.
+- Tested on WordPress 7.1.5, WooCommerce 11.3.1, YooTheme Pro 5.0.56 as Shop Manager.
 
 ### 1.0.3
 - Tested compatibility with WordPress 7.0 and YooTheme Pro v5.0.35
@@ -104,13 +131,6 @@ To release a new version:
 5. WordPress will detect the new version within 12 hours
 
 **Note**: The tag must match the version in the plugin header for updates to work correctly.
-
-## Changelog
-
-### 1.1.0 (2026-11-26)
-- Builder pages (any page/post with a YooTheme layout) + front page, posts page and WooCommerce shop / cart / checkout / account pages are **locked** for non-admins (no edit, delete, publish — screens, quick edit, REST, admin bar) and **hidden** from their Pages/Posts lists (status counts adjusted).
-- Extra pages: filter `yootheme_access_control_protected_ids`.
-- Fix: a non-admin save could break a Builder layout (no `unfiltered_html` → WordPress unescapes the quotes in the layout JSON). Stored layouts are now kept.
 
 ## Support
 
