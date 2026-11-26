@@ -105,6 +105,13 @@ To release a new version:
 
 **Note**: The tag must match the version in the plugin header for updates to work correctly.
 
+## Changelog
+
+### 1.1.0 (staging test, not released)
+- Builder pages (any page/post with a YooTheme layout) + front page, posts page and WooCommerce shop / cart / checkout / account pages are **locked** for non-admins (no edit, delete, publish — screens, quick edit, REST, admin bar) and **hidden** from their Pages/Posts lists (status counts adjusted).
+- Extra pages: filter `yootheme_access_control_protected_ids`.
+- Fix: a non-admin save could break a Builder layout (no `unfiltered_html` → WordPress unescapes the quotes in the layout JSON). Stored layouts are now kept.
+
 ## Support
 
 For support, please contact the plugin author or open an issue on GitHub.

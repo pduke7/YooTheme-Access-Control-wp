@@ -2,8 +2,8 @@
 /**
  * Plugin Name: YooTheme Access Control
  * Plugin URI: https://github.com/pduke7/YooTheme-Access-Control-wp
- * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality.
- * Version: 1.0.3
+ * Description: Restricts YooTheme Builder access to administrators only. Blocks all other user roles from accessing YooTheme functionality, and hides + locks Builder pages and core shop pages for them.
+ * Version: 1.1.0
  * Author: {uv}-ultravintage
  * License: GPL v2 or later
  * Text Domain: yootheme-access-control
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.0.3');
+define('YOOTHEME_ACCESS_CONTROL_VERSION', '1.1.0');
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOOTHEME_ACCESS_CONTROL_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -44,6 +44,122 @@ class YooThemeAccessControl {
 
         // Show admin notice when access is blocked
         add_action('admin_notices', array($this, 'show_blocked_notice'));
+
+        // Protected pages (Builder layouts + core shop pages): locked and hidden for non-admins
+        add_filter('map_meta_cap', array($this, 'lock_protected_posts'), 10, 4);
+        add_action('pre_get_posts', array($this, 'hide_protected_posts'));
+        add_filter('wp_count_posts', array($this, 'fix_post_counts'), 10, 3);
+        // Belt and braces: never let a non-admin save over a Builder layout
+        add_filter('wp_insert_post_data', array($this, 'keep_builder_content'), 99, 2);
+    }
+
+    /**
+     * Does this content hold a YooTheme Builder layout? (YooTheme stores it as a JSON comment in post_content)
+     */
+    public static function has_builder_layout($content) {
+        return is_string($content) && strpos($content, '<!-- {"type":"layout"') !== false;
+    }
+
+    /**
+     * IDs of protected posts: every post/page with a Builder layout, the front and posts pages,
+     * and the WooCommerce shop / cart / checkout / account pages. Filter: yootheme_access_control_protected_ids.
+     */
+    public static function protected_ids() {
+        static $ids = null;
+        if ($ids !== null) {
+            return $ids;
+        }
+        global $wpdb;
+        $ids = array_map('intval', $wpdb->get_col(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ('page','post') AND post_content LIKE '%<!-- {\"type\":\"layout\"%'"
+        ));
+        foreach (array('page_on_front', 'page_for_posts', 'woocommerce_shop_page_id', 'woocommerce_cart_page_id',
+                       'woocommerce_checkout_page_id', 'woocommerce_myaccount_page_id') as $option) {
+            $id = (int) get_option($option);
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        $ids = array_values(array_unique(array_map('intval', (array) apply_filters('yootheme_access_control_protected_ids', $ids))));
+        return $ids;
+    }
+
+    private static function is_restricted_user($user_id = null) {
+        return $user_id ? !user_can($user_id, 'administrator') : !current_user_can('administrator');
+    }
+
+    /**
+     * Non-admins cannot edit, delete or publish protected posts — anywhere (screens, quick edit, REST, admin bar link).
+     */
+    public function lock_protected_posts($caps, $cap, $user_id, $args) {
+        if (!in_array($cap, array('edit_post', 'delete_post', 'publish_post'), true) || empty($args[0])) {
+            return $caps;
+        }
+        if (user_can($user_id, 'administrator')) {
+            return $caps;
+        }
+        $post_id = (int) $args[0];
+        if (in_array($post_id, self::protected_ids(), true) || self::has_builder_layout(get_post_field('post_content', $post_id, 'raw'))) {
+            return array('do_not_allow');
+        }
+        return $caps;
+    }
+
+    /**
+     * Remove protected posts from the admin lists of non-admins.
+     */
+    public function hide_protected_posts($query) {
+        if (!is_admin() || !$query->is_main_query() || !self::is_restricted_user()) {
+            return;
+        }
+        global $pagenow;
+        if ($pagenow !== 'edit.php') {
+            return;
+        }
+        $type = $query->get('post_type') ?: 'post';
+        if (!in_array($type, array('page', 'post'), true)) {
+            return;
+        }
+        $ids = self::protected_ids();
+        if ($ids) {
+            $query->set('post__not_in', array_merge((array) $query->get('post__not_in'), $ids));
+        }
+    }
+
+    /**
+     * Keep the status counts above the list (All / Published / Drafts) in line with what non-admins see.
+     */
+    public function fix_post_counts($counts, $type, $perm) {
+        if (!is_admin() || !in_array($type, array('page', 'post'), true) || !self::is_restricted_user()) {
+            return $counts;
+        }
+        $ids = self::protected_ids();
+        if (!$ids) {
+            return $counts;
+        }
+        $counts = clone $counts;
+        foreach ($ids as $id) {
+            $post = get_post($id);
+            if ($post && $post->post_type === $type && isset($counts->{$post->post_status}) && $counts->{$post->post_status} > 0) {
+                $counts->{$post->post_status}--;
+            }
+        }
+        return $counts;
+    }
+
+    /**
+     * Without unfiltered_html, WordPress' HTML filter rewrites the quotes inside the Builder JSON and breaks the layout.
+     * A non-admin save can never replace a stored Builder layout.
+     */
+    public function keep_builder_content($data, $postarr) {
+        if (empty($postarr['ID']) || !self::is_restricted_user()) {
+            return $data;
+        }
+        $old = get_post_field('post_content', (int) $postarr['ID'], 'raw');
+        if (self::has_builder_layout($old)) {
+            $data['post_content'] = wp_slash($old);
+        }
+        return $data;
     }
 
     /**
